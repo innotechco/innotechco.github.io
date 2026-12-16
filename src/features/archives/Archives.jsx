@@ -37,6 +37,15 @@ function getCardCategory(item, selectedCategory, categoryLabels) {
 const INITIAL_CARD_COUNT = 9;
 const LOAD_MORE_DELAY = 700;
 
+// Account for the 175% crop and 1.09 hover scale. The 16:9 image also
+// has to cover the fixed card height, even at the narrowest grid widths.
+const ARCHIVE_IMAGE_SIZES = [
+  "(max-width: 360px) 310px",
+  "(max-width: 580px) max(282px, 96vw - 42px)",
+  "(max-width: 900px) max(466px, 96vw - 72px)",
+  "clamp(466px, 54.1vw - 35px, 780px)",
+].join(", ");
+
 function mergeArchiveItems(wordpressPosts = [], localItems = []) {
   const seen = new Set();
 
@@ -79,8 +88,9 @@ function ArchiveCard({item, isDarkMode, selectedCategory, categoryLabels, priori
           <RemoteImage
             className="article-card-image-crop"
             src={item.image}
-            srcSet={item.imageSrcSet}
-            sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 33vw"
+            srcSet={item.archiveImageSrcSet || item.imageSrcSet}
+            sizes={ARCHIVE_IMAGE_SIZES}
+            webpQuality={/\.webp(?:[?#]|$)/i.test(item.image) ? null : 90}
             alt=""
             aria-hidden="true"
             /* The first row is on screen the moment the grid paints, so those
