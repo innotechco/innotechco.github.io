@@ -32,17 +32,17 @@ const PROXY = import.meta.env.VITE_IMAGE_PROXY ?? "https://images.weserv.nl/";
    the picture improves. */
 const QUALITY = 80;
 
-function toWebp(url, width) {
+function toWebp(url, width, quality) {
   if (!PROXY || !url) return "";
   /* The address is a parameter inside another address, so every character that
      means something to a URL has to stop meaning it. */
   const source = encodeURIComponent(url.replace(/^https?:\/\//, ""));
-  return `${PROXY}?url=${source}&w=${width}&output=webp&q=${QUALITY}`;
+  return `${PROXY}?url=${source}&w=${width}&output=webp&q=${quality}`;
 }
 
 /* The same list the image element carries, rewritten as WebP. Widths come from the
    entries themselves, so whatever WordPress has is what is offered. */
-function toWebpSrcSet(srcSet) {
+function toWebpSrcSet(srcSet, quality) {
   if (!srcSet) return "";
 
   return srcSet
@@ -51,17 +51,19 @@ function toWebpSrcSet(srcSet) {
       const [url, descriptor] = entry.trim().split(/\s+/);
       const width = Number.parseInt(descriptor, 10);
       if (!url || !Number.isFinite(width)) return "";
-      const converted = toWebp(url, width);
+      const converted = toWebp(url, width, quality);
       return converted ? `${converted} ${width}w` : "";
     })
     .filter(Boolean)
     .join(", ");
 }
 
-function RemoteImage({src, srcSet = "", sizes, alt = "", className, ...imgProps}) {
+function RemoteImage({src, srcSet = "", sizes, alt = "", className, webpQuality = QUALITY, ...imgProps}) {
   const [useOriginal, setUseOriginal] = useState(false);
 
-  const webpSrcSet = useOriginal ? "" : toWebpSrcSet(srcSet) || toWebp(src, 1024);
+  const webpSrcSet = useOriginal || webpQuality == null
+    ? ""
+    : toWebpSrcSet(srcSet, webpQuality) || toWebp(src, 1024, webpQuality);
 
   return (
     <picture>

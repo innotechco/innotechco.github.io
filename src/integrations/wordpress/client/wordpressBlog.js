@@ -102,7 +102,7 @@ const SMALLEST_RENDITION_OFFERED = 700;
    detail nobody can see on a card this size. */
 const LARGEST_RENDITION_OFFERED = 1100;
 
-function getFeaturedImageSrcSet(post) {
+function getFeaturedImageSrcSet(post, maxWidth = LARGEST_RENDITION_OFFERED) {
   const sizes = post?._embedded?.["wp:featuredmedia"]?.[0]?.media_details?.sizes ?? {};
 
   const entries = Object.values(sizes)
@@ -110,7 +110,7 @@ function getFeaturedImageSrcSet(post) {
       (size) =>
         size?.source_url &&
         Number(size.width) >= SMALLEST_RENDITION_OFFERED &&
-        Number(size.width) <= LARGEST_RENDITION_OFFERED,
+        Number(size.width) <= maxWidth,
     )
     .sort((a, b) => a.width - b.width)
     .map((size) => `${size.source_url} ${size.width}w`);
@@ -326,6 +326,8 @@ function normalizePost(post) {
     wpId: post.id,
     isCmsArticle: true,
     imageSrcSet,
+    // Archive cards enlarge the image to 175% before clipping it.
+    archiveImageSrcSet: getFeaturedImageSrcSet(post, 1920),
     slug: post.slug,
     title,
     description,
