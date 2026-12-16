@@ -1,3 +1,4 @@
+import {fetchPostPages} from "../../src/integrations/wordpress/client/postPages.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -276,12 +277,8 @@ async function getArticles() {
   url.searchParams.set("orderby", "date");
   url.searchParams.set("order", "desc");
 
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Could not fetch WordPress posts for static routes: ${response.status}`);
-  }
-
-  const posts = await response.json();
+  url.searchParams.set("_fields", "id,slug,title,excerpt");
+  const posts = await fetchPostPages(url);
   return posts
     .filter((post) => post.slug && !["hello", "hello-world"].includes(post.slug))
     .map((post) => ({

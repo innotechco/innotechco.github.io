@@ -1,3 +1,4 @@
+import {fetchPostPages} from "./postPages.js";
 import {normalizeLocale} from "../../../shared/i18n/locale.js";
 import {getWordPressCategoryTerms} from "../adapters/blogOrdering.js";
 import {INDUSTRY_CATEGORY_LABELS} from "../../../shared/config/industries.config.js";
@@ -418,10 +419,9 @@ export async function fetchWordPressPosts(options = {}) {
   const url = buildPostsUrl(options);
   if (!url) return null;
 
-  const response = await fetch(url, {headers: {Accept: "application/json"}});
-  if (!response.ok) throw new Error(`WordPress posts request failed: ${response.status}`);
-
-  const posts = await response.json();
+  const posts = await fetchPostPages(url, {
+    allPages: options.limit == null && !options.slug && !options.include?.length,
+  });
   return posts
     .filter((post) => !EXCLUDED_SLUGS.has(post.slug))
     .map(normalizePost);

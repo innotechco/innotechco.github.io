@@ -38,6 +38,12 @@ jobs:
       #
       # Courses were left out of this check, so a new one waited for somebody
       # to publish an article or push a commit before it could be linked to.
+      - name: Load the WordPress pagination helper
+        if: github.event_name == 'schedule'
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: src/integrations/wordpress/client
+          persist-credentials: false
       - name: Check for new article or course routes
         id: check
         env:
@@ -53,6 +59,7 @@ jobs:
 
           node --input-type=module <<'EOF'
           import fs from "node:fs";
+          import {fetchPostPages} from "./src/integrations/wordpress/client/postPages.js";
 
           const site = `${process.env.SITE_BASE_URL}/`;
 
@@ -71,10 +78,10 @@ jobs:
             url.searchParams.set("per_page", "50");
             url.searchParams.set("_fields", "slug");
 
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(`WordPress request failed: ${response.status}`);
-
-            return (await response.json()).map(({slug}) => `/articles/${slug}/`);
+            const posts = await fetchPostPages(url);
+            return posts
+              .filter(({slug}) => slug && !["hello", "hello-world"].includes(slug))
+              .map(({slug}) => `/articles/${slug}/`);
           }
 
           async function coursePaths() {
